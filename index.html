@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a0a00">
+<title>中文卡片 · Chinese Flashcards</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #150800;
+  --paper: #f4ede0;
+  --red: #b83232;
+  --red-h: #d44040;
+  --gold: #9a7420;
+  --gold-l: #c49a28;
+  --muted: #7a6248;
+  --card: #faf5ec;
+  --border: #cebb9e;
+  --sh: rgba(21,8,0,0.10);
+  --tag-chengyu: #7b2020;
+  --tag-phrase: #1a4a2e;
+  --tag-vocab: #1a2e5a;
+  --tag-grammar: #4a2060;
+  --tag-slang: #5a3a00;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Crimson Pro',Georgia,serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Washi paper texture */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;
+}
+
+/* Faint grid */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 47px,rgba(160,130,80,0.07) 47px,rgba(160,130,80,0.07) 48px),
+    repeating-linear-gradient(90deg,transparent,transparent 47px,rgba(160,130,80,0.05) 47px,rgba(160,130,80,0.05) 48px);
+  pointer-events:none;z-index:0;
+}
+
+.app{
+  position:relative;z-index:1;
+  max-width:680px;margin:0 auto;
+  padding:0 14px 120px;
+}
+
+/* ─── HEADER ─── */
+header{
+  text-align:center;
+  padding:24px 0 20px;
+  margin-bottom:22px;
+  position:relative;
+}
+header::after{
+  content:'';position:absolute;
+  bottom:0;left:10%;right:10%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--red) 30%,var(--gold) 70%,transparent);
+}
+.h-top{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+}
+.h-cn{
+  font-family:'Noto Serif SC',serif;
+  font-size:1.9rem;font-weight:700;
+  color:var(--red);letter-spacing:0.18em;
+}
+.h-en{
+  font-size:0.78rem;letter-spacing:0.25em;
+  text-transform:uppercase;color:var(--muted);
+  margin-top:3px;
+}
+.offline-badge{
+  display:none;
+  font-size:0.65rem;letter-spacing:0.12em;
+  background:var(--gold);color:#fff;
+  padding:2px 8px;border-radius:10px;
+  vertical-align:middle;margin-left:6px;
+}
+.offline-badge.show{display:inline;}
+
+/* ─── TABS ─── */
+.tabs{
+  display:flex;
+  border:1.5px solid var(--border);
+  border-radius:5px;overflow:hidden;
+  margin-bottom:20px;
+  box-shadow:0 1px 6px var(--sh);
+}
+.tab{
+  flex:1;padding:10px 6px;
+  background:transparent;border:none;
+  border-right:1.5px solid var(--border);
+  cursor:pointer;
+  font-family:'Crimson Pro',serif;font-size:0.95rem;
+  color:var(--muted);letter-spacing:0.04em;
+  transition:all .18s;
+}
+.tab:last-child{border-right:none;}
+.tab.active{background:var(--red);color:#fff;}
+.tab:not(.active):hover{background:rgba(184,50,50,.06);color:var(--red);}
+
+/* ─── CARD TYPE TAGS ─── */
+.type-tag{
+  display:inline-block;
+  font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;
+  padding:2px 8px;border-radius:2px;
+  font-family:'Crimson Pro',serif;
+  color:#fff;margin-bottom:8px;
+}
+.tag-chengyu{background:var(--tag-chengyu);}
+.tag-phrase{background:var(--tag-phrase);}
+.tag-vocab{background:var(--tag-vocab);}
+.tag-grammar{background:var(--tag-grammar);}
+.tag-slang{background:var(--tag-slang);}
+
+/* ─── INPUT AREA ─── */
+.input-box{
+  background:var(--card);
+  border:1.5px solid var(--border);
+  border-radius:7px;padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 2px 14px var(--sh);
+}
+.input-label{
+  font-size:0.75rem;letter-spacing:0.18em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;display:block;
+}
+.input-row{display:flex;gap:8px;}
+.cn-input{
+  flex:1;padding:11px 13px;
+  border:1.5px solid var(--border);border-radius:4px;
+  font-family:'Noto Serif SC',serif;font-size:1.25rem;
+  color:var(--ink);background:#fff;outline:none;
+  transition:border-color .18s;letter-spacing:0.08em;
+}
+.cn-input:focus{border-color:var(--red);}
+.cn-input::placeholder{
+  color:#c0aa88;font-family:'Crimson Pro',serif;
+  font-size:0.95rem;letter-spacing:0;
+}
+.gen-btn{
+  padding:11px 18px;
+  background:var(--red);color:#fff;
+  border:none;border-radius:4px;
+  cursor:pointer;
+  font-family:'Noto Serif SC',serif;font-size:1.1rem;
+  letter-spacing:0.05em;
+  transition:all .18s;
+  box-shadow:0 2px 10px rgba(184,50,50,.28);
+  white-space:nowrap;
+}
+.gen-btn:hover{background:var(--red-h);transform:translateY(-1px);}
+.gen-btn:active{transform:none;}
+.gen-btn:disabled{background:var(--muted);cursor:not-allowed;transform:none;box-shadow:none;}
+
+.hint-row{
+  display:flex;flex-wrap:wrap;gap:6px;
+  margin-top:10px;
+}
+.hint-chip{
+  font-size:0.75rem;padding:3px 9px;
+  border:1px solid var(--border);border-radius:20px;
+  color:var(--muted);cursor:pointer;
+  transition:all .15s;
+  font-family:'Crimson Pro',serif;
+}
+.hint-chip:hover{border-color:var(--red);color:var(--red);}
+.hint-text{
+  font-size:0.78rem;color:var(--muted);
+  font-style:italic;margin-top:6px;width:100%;
+}
+
+/* ─── FLASHCARD ─── */
+.card-wrap{
+  perspective:1300px;
+  margin-bottom:14px;
+  cursor:pointer;
+}
+.flashcard{
+  position:relative;width:100%;min-height:230px;
+  transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.4,0,.2,1);
+  border-radius:9px;
+}
+.flashcard.flipped{transform:rotateY(180deg);}
+
+.face{
+  position:absolute;inset:0;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  border-radius:9px;
+  border:1.5px solid var(--border);
+  background:var(--card);
+  box-shadow:0 4px 22px var(--sh),inset 0 1px 0 rgba(255,255,255,.85);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:26px 22px;overflow:hidden;
+}
+.face::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--red),var(--gold));
+}
+/* Corner seal */
+.face::after{
+  content:'学';
+  position:absolute;bottom:12px;left:16px;
+  font-family:'Noto Serif SC',serif;
+  font-size:1.4rem;color:var(--border);
+  opacity:0.5;
+}
+.face-back{
+  transform:rotateY(180deg);
+  align-items:flex-start;justify-content:flex-start;
+  padding:20px 20px 20px;
+}
+.face-back::after{content:none;}
+
+.front-char{
+  font-family:'Noto Serif SC',serif;
+  font-size:clamp(2.6rem,11vw,4.6rem);
+  font-weight:700;color:var(--ink);
+  letter-spacing:0.08em;line-height:1;
+  margin-bottom:10px;
+  text-shadow:0 2px 8px rgba(21,8,0,.08);
+}
+.front-pinyin{
+  font-size:1.05rem;color:var(--red);
+  letter-spacing:0.12em;font-style:italic;
+}
+.flip-hint{
+  position:absolute;bottom:11px;right:14px;
+  font-size:0.65rem;color:var(--border);
+  letter-spacing:0.1em;text-transform:uppercase;
+}
+
+/* Back content */
+.b-section{width:100%;margin-bottom:12px;}
+.b-label{
+  font-size:0.65rem;letter-spacing:0.2em;
+  text-transform:uppercase;color:var(--gold-l);
+  margin-bottom:3px;
+  font-family:'Crimson Pro',serif;
+}
+.b-main{font-size:1.1rem;color:var(--ink);line-height:1.5;}
+.b-sub{font-size:0.92rem;color:var(--muted);font-style:italic;line-height:1.4;}
+.b-cn{
+  font-family:'Noto Serif SC',serif;
+  font-size:0.9rem;color:var(--muted);
+  margin-top:2px;line-height:1.5;
+}
+.b-en{font-size:0.92rem;color:var(--ink);line-height:1.5;}
+.sep{width:100%;height:1px;background:var(--border);margin:10px 0;}
+
+/* ─── ACTIONS ─── */
+.actions{display:flex;gap:8px;margin-bottom:22px;}
+.act-btn{
+  flex:1;padding:11px;
+  border:1.5px solid;border-radius:4px;
+  cursor:pointer;
+  font-family:'Crimson Pro',serif;font-size:0.9rem;
+  letter-spacing:0.06em;transition:all .18s;
+  background:transparent;
+}
+.act-save{border-color:var(--gold);color:var(--gold);}
+.act-save:hover{background:var(--gold);color:#fff;}
+.act-discard{border-color:var(--border);color:var(--muted);}
+.act-discard:hover{border-color:var(--muted);}
+
+/* ─── SAVED LIST ─── */
+.list-header{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+}
+.list-title{
+  font-size:0.78rem;letter-spacing:0.2em;
+  text-transform:uppercase;color:var(--muted);
+}
+.count{
+  background:var(--red);color:#fff;
+  border-radius:20px;padding:2px 10px;
+  font-size:0.72rem;
+}
+
+/* Filter bar */
+.filter-bar{
+  display:flex;gap:6px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.f-chip{
+  font-size:0.72rem;padding:4px 10px;
+  border:1px solid var(--border);border-radius:20px;
+  cursor:pointer;color:var(--muted);
+  transition:all .15s;
+  font-family:'Crimson Pro',serif;
+  letter-spacing:0.05em;
+}
+.f-chip.on{background:var(--red);color:#fff;border-color:var(--red);}
+
+.saved-list{display:flex;flex-direction:column;gap:8px;}
+.s-item{
+  background:var(--card);
+  border:1.5px solid var(--border);
+  border-radius:6px;padding:12px 14px;
+  cursor:pointer;
+  transition:all .18s;
+  display:flex;align-items:center;gap:12px;
+  box-shadow:0 1px 7px var(--sh);
+}
+.s-item:hover{border-color:var(--red);transform:translateX(3px);}
+.s-chars{
+  font-family:'Noto Serif SC',serif;
+  font-size:1.35rem;font-weight:600;
+  color:var(--red);letter-spacing:0.04em;
+  min-width:70px;max-width:70px;
+  word-break:break-all;
+}
+.s-info{flex:1;min-width:0;}
+.s-pin{font-size:0.8rem;color:var(--muted);font-style:italic;margin-bottom:1px;}
+.s-mean{
+  font-size:0.92rem;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.del-btn{
+  background:none;border:none;cursor:pointer;
+  color:var(--border);font-size:1rem;
+  padding:4px;transition:color .15s;line-height:1;flex-shrink:0;
+}
+.del-btn:hover{color:var(--red);}
+
+/* ─── REVIEW ─── */
+.rev-top{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:18px;
+}
+.prog-bar{
+  flex:1;height:3px;background:var(--border);
+  border-radius:2px;overflow:hidden;
+}
+.prog-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--red),var(--gold));
+  border-radius:2px;transition:width .35s ease;
+}
+.prog-txt{font-size:0.8rem;color:var(--muted);white-space:nowrap;}
+.rev-nav{display:flex;gap:8px;margin-top:12px;}
+.nav-btn{
+  flex:1;padding:12px;
+  border:1.5px solid var(--border);border-radius:4px;
+  cursor:pointer;
+  font-family:'Crimson Pro',serif;font-size:1rem;
+  background:var(--card);color:var(--ink);
+  transition:all .18s;letter-spacing:0.04em;
+}
+.nav-btn:hover{border-color:var(--red);color:var(--red);}
+.nav-btn:disabled{opacity:.28;cursor:not-allowed;}
+.nav-btn.p{background:var(--red);color:#fff;border-color:var(--red);}
+.nav-btn.p:hover{background:var(--red-h);}
+
+/* ─── STATES ─── */
+.loading{text-align:center;padding:36px;}
+.load-chars{
+  font-family:'Noto Serif SC',serif;
+  font-size:2rem;color:var(--red);
+  letter-spacing:0.3em;
+  animation:pulse 1.3s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+.load-txt{
+  margin-top:12px;font-size:0.85rem;
+  color:var(--muted);letter-spacing:0.1em;font-style:italic;
+}
+
+.empty{text-align:center;padding:52px 24px;color:var(--muted);}
+.empty-cn{
+  font-family:'Noto Serif SC',serif;
+  font-size:2.8rem;color:var(--border);
+  display:block;margin-bottom:12px;
+}
+
+.err{
+  background:#fff5f5;border:1px solid #f0c0c0;
+  color:var(--red);padding:11px 14px;
+  border-radius:4px;margin-bottom:14px;font-size:0.88rem;
+}
+
+.success{
+  text-align:center;padding:28px;
+  color:var(--gold);font-size:1.05rem;letter-spacing:0.06em;
+}
+
+/* Install banner */
+.install-bar{
+  display:none;
+  position:fixed;bottom:0;left:0;right:0;
+  background:var(--ink);color:#f4ede0;
+  padding:14px 20px;
+  flex-direction:column;gap:10px;
+  z-index:100;
+  box-shadow:0 -4px 20px rgba(0,0,0,.3);
+}
+.install-bar.show{display:flex;}
+.install-bar p{font-size:0.9rem;line-height:1.4;}
+.install-bar strong{color:var(--gold-l);}
+.ib-btns{display:flex;gap:8px;}
+.ib-btn{
+  padding:8px 16px;border-radius:4px;
+  font-family:'Crimson Pro',serif;font-size:0.9rem;
+  cursor:pointer;border:none;
+}
+.ib-install{background:var(--red);color:#fff;}
+.ib-dismiss{background:transparent;color:var(--muted);border:1px solid #444;}
+
+.sec{animation:fi .25s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+@media(max-width:380px){
+  .front-char{font-size:2.4rem;}
+  .input-row{flex-direction:column;}
+  .gen-btn{width:100%;}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="h-top">
+      <span class="h-cn">中文卡片</span>
+      <span class="offline-badge" id="offline-badge">OFFLINE</span>
+    </div>
+    <div class="h-en">Chinese Flashcards</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('create')">＋ Create</button>
+    <button class="tab" onclick="switchTab('review')">Review</button>
+    <button class="tab" onclick="switchTab('saved')">Saved</button>
+  </div>
+
+  <div id="tab-create" class="sec"></div>
+  <div id="tab-review" class="sec" style="display:none"></div>
+  <div id="tab-saved" class="sec" style="display:none"></div>
+</div>
+
+<!-- Install to home screen banner -->
+<div class="install-bar" id="install-bar">
+  <p>📲 <strong>Add to Home Screen</strong> for offline access — works like an app, no internet needed after first load.</p>
+  <div class="ib-btns">
+    <button class="ib-btn ib-install" id="ib-install">Add to Home Screen</button>
+    <button class="ib-btn ib-dismiss" onclick="dismissInstall()">Maybe later</button>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const STORE = 'zhongwen_v2';
+let cards = JSON.parse(localStorage.getItem(STORE) || '[]');
+let activeTab = 'create';
+let currentCard = null;
+let reviewIdx = 0;
+let filterType = 'all';
+let deferredPrompt = null;
+
+const EXAMPLES = ['一石二鸟','还好','加油','差不多','到底','随便','没关系','不管怎样'];
+let exIdx = 0;
+
+// ─── SAVE ────────────────────────────────────────────────
+function persist() { localStorage.setItem(STORE, JSON.stringify(cards)); }
+
+// ─── SERVICE WORKER ──────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ─── OFFLINE DETECTION ───────────────────────────────────
+function updateOnlineStatus() {
+  document.getElementById('offline-badge').classList.toggle('show', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ─── PWA INSTALL ─────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('install_dismissed')) {
+    setTimeout(() => document.getElementById('install-bar').classList.add('show'), 2000);
+  }
+});
+
+document.getElementById('ib-install').onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome} = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-bar').classList.remove('show');
+};
+
+function dismissInstall() {
+  localStorage.setItem('install_dismissed', '1');
+  document.getElementById('install-bar').classList.remove('show');
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  ['create','review','saved'].forEach((t, i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t === tab);
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  if (tab === 'create') renderCreate();
+  if (tab === 'review') renderReview();
+  if (tab === 'saved') renderSaved();
+}
+
+// ─── CREATE TAB ───────────────────────────────────────────
+function renderCreate() {
+  document.getElementById('tab-create').innerHTML = `
+    <div class="input-box">
+      <label class="input-label">Enter any Chinese — word, phrase, or chengyu</label>
+      <div class="input-row">
+        <input class="cn-input" id="main-input" type="text"
+          placeholder="${EXAMPLES[exIdx % EXAMPLES.length]}"
+          maxlength="30"
+          onkeydown="if(event.key==='Enter')generate()"/>
+        <button class="gen-btn" id="gen-btn" onclick="generate()">生成</button>
+      </div>
+      <div class="hint-row">
+        <span style="font-size:.75rem;color:var(--muted);align-self:center;margin-right:2px;">Try:</span>
+        ${EXAMPLES.slice(0,5).map(e =>
+          `<span class="hint-chip" onclick="tryExample('${e}')">${e}</span>`
+        ).join('')}
+        <span class="hint-text">Works with chengyu, vocabulary, phrases, slang, grammar patterns…</span>
+      </div>
+    </div>
+    <div id="err-area"></div>
+    <div id="load-area"></div>
+    <div id="card-area"></div>`;
+}
+
+function tryExample(val) {
+  document.getElementById('main-input').value = val;
+  generate();
+}
+
+async function generate() {
+  const input = (document.getElementById('main-input')?.value || '').trim();
+  if (!input) return;
+
+  if (!navigator.onLine) {
+    document.getElementById('err-area').innerHTML =
+      `<div class="err">⚠ You're offline. Connect to generate new cards — your saved cards are available in Review.</div>`;
+    return;
+  }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  document.getElementById('err-area').innerHTML = '';
+  document.getElementById('card-area').innerHTML = '';
+  document.getElementById('load-area').innerHTML = `
+    <div class="loading">
+      <div class="load-chars">${input}</div>
+      <div class="load-txt">Consulting the classics…</div>
+    </div>`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a Chinese language expert. The user will give you a Chinese word, phrase, chengyu, slang, or grammar pattern.
+Analyze it and return ONLY valid JSON — no markdown, no preamble, no backticks.
+
+Determine the type: one of "chengyu", "phrase", "vocab", "grammar", "slang"
+
+Return this exact structure:
+{
+  "characters": "the input as given",
+  "pinyin": "pinyin with tone marks",
+  "type": "chengyu|phrase|vocab|grammar|slang",
+  "meaning": "clear English meaning or translation (1-2 sentences)",
+  "literal": "literal word-for-word gloss if relevant, else null",
+  "usage": "brief note on usage, register, or when to use it (1 sentence)",
+  "example_cn": "a short natural example sentence in Chinese using it",
+  "example_en": "English translation of example",
+  "origin": "brief origin or etymology if interesting, else null"
+}
+If not valid Chinese or unrecognizable, return: {"error": "Unrecognized input"}`,
+        messages: [{role:'user', content: `Generate a flashcard for: ${input}`}]
+      })
+    });
+
+    const data = await res.json();
+    document.getElementById('load-area').innerHTML = '';
+    btn.disabled = false;
+
+    const text = (data.content || []).map(b => b.text || '').join('');
+    let parsed;
+    try { parsed = JSON.parse(text.replace(/```json|```/g,'').trim()); }
+    catch { throw new Error('parse'); }
+
+    if (parsed.error) {
+      document.getElementById('err-area').innerHTML =
+        `<div class="err">⚠ ${parsed.error}. Please check your input and try again.</div>`;
+      return;
+    }
+
+    currentCard = parsed;
+    renderCard();
+
+  } catch(e) {
+    document.getElementById('load-area').innerHTML = '';
+    btn.disabled = false;
+    document.getElementById('err-area').innerHTML =
+      `<div class="err">Something went wrong. Check your connection and try again.</div>`;
+  }
+}
+
+function renderCard(targetId = 'card-area', card = currentCard, showActions = true) {
+  const c = card;
+  const typeClass = 'tag-' + (c.type || 'vocab');
+  const typeLabel = {chengyu:'成语 Chengyu', phrase:'Phrase', vocab:'Vocabulary', grammar:'Grammar', slang:'Slang'}[c.type] || c.type;
+
+  const html = `
+    <div class="card-wrap" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+      <div class="flashcard">
+        <div class="face face-front">
+          <span class="type-tag ${typeClass}">${typeLabel}</span>
+          <div class="front-char">${c.characters}</div>
+          <div class="front-pinyin">${c.pinyin}</div>
+          <div class="flip-hint">tap to reveal ↻</div>
+        </div>
+        <div class="face face-back">
+          <span class="type-tag ${typeClass}" style="margin-bottom:10px">${typeLabel}</span>
+          <div class="b-section">
+            <div class="b-label">Meaning</div>
+            <div class="b-main">${c.meaning}</div>
+          </div>
+          ${c.literal ? `<div class="b-section">
+            <div class="b-label">Literal</div>
+            <div class="b-sub">${c.literal}</div>
+          </div>` : ''}
+          <div class="b-section">
+            <div class="b-label">Usage</div>
+            <div class="b-sub">${c.usage}</div>
+          </div>
+          <div class="sep"></div>
+          <div class="b-section">
+            <div class="b-label">Example</div>
+            <div class="b-cn">${c.example_cn}</div>
+            <div class="b-en">${c.example_en}</div>
+          </div>
+          ${c.origin ? `<div class="sep"></div>
+          <div class="b-section">
+            <div class="b-label">Origin</div>
+            <div class="b-sub">${c.origin}</div>
+          </div>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+  if (!showActions) { document.getElementById(targetId).innerHTML = html; return; }
+
+  document.getElementById(targetId).innerHTML = html + `
+    <div class="actions">
+      <button class="act-btn act-save" onclick="saveCard()">✦ Save Card</button>
+      <button class="act-btn act-discard" onclick="discardCard()">Discard</button>
+    </div>`;
+}
+
+function saveCard() {
+  if (!currentCard) return;
+  if (!cards.find(c => c.characters === currentCard.characters)) {
+    cards.unshift({...currentCard, id: Date.now()});
+    persist();
+  }
+  document.getElementById('card-area').innerHTML =
+    `<div class="success">✦ Saved to your collection</div>`;
+  currentCard = null;
+  document.getElementById('main-input').value = '';
+  exIdx++;
+}
+
+function discardCard() {
+  currentCard = null;
+  document.getElementById('card-area').innerHTML = '';
+  document.getElementById('main-input').value = '';
+  document.getElementById('main-input').focus();
+}
+
+// ─── REVIEW TAB ──────────────────────────────────────────
+function renderReview() {
+  const el = document.getElementById('tab-review');
+  const pool = filterType === 'all' ? cards : cards.filter(c => c.type === filterType);
+
+  if (pool.length === 0) {
+    el.innerHTML = `<div class="empty"><span class="empty-cn">无</span>
+      <p>${cards.length === 0 ? 'No saved cards yet.' : 'No cards match this filter.'}</p>
+      <p style="margin-top:8px;font-size:.88rem">Save some cards first!</p></div>`;
+    return;
+  }
+
+  if (reviewIdx >= pool.length) reviewIdx = 0;
+  const c = pool[reviewIdx];
+  const pct = ((reviewIdx + 1) / pool.length * 100).toFixed(0);
+  const typeClass = 'tag-' + (c.type || 'vocab');
+  const typeLabel = {chengyu:'成语 Chengyu', phrase:'Phrase', vocab:'Vocabulary', grammar:'Grammar', slang:'Slang'}[c.type] || c.type;
+
+  el.innerHTML = `
+    <div class="rev-top">
+      <span class="prog-txt">${reviewIdx+1} / ${pool.length}</span>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card-wrap" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+      <div class="flashcard">
+        <div class="face face-front">
+          <span class="type-tag ${typeClass}">${typeLabel}</span>
+          <div class="front-char">${c.characters}</div>
+          <div class="front-pinyin">${c.pinyin}</div>
+          <div class="flip-hint">tap to reveal ↻</div>
+        </div>
+        <div class="face face-back">
+          <span class="type-tag ${typeClass}" style="margin-bottom:10px">${typeLabel}</span>
+          <div class="b-section">
+            <div class="b-label">Meaning</div>
+            <div class="b-main">${c.meaning}</div>
+          </div>
+          ${c.literal ? `<div class="b-section">
+            <div class="b-label">Literal</div>
+            <div class="b-sub">${c.literal}</div>
+          </div>` : ''}
+          <div class="b-section">
+            <div class="b-label">Usage</div>
+            <div class="b-sub">${c.usage}</div>
+          </div>
+          <div class="sep"></div>
+          <div class="b-section">
+            <div class="b-label">Example</div>
+            <div class="b-cn">${c.example_cn}</div>
+            <div class="b-en">${c.example_en}</div>
+          </div>
+          ${c.origin ? `<div class="sep"></div>
+          <div class="b-section">
+            <div class="b-label">Origin</div>
+            <div class="b-sub">${c.origin}</div>
+          </div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="rev-nav">
+      <button class="nav-btn" onclick="navigate(-1)" ${reviewIdx===0?'disabled':''}>← Prev</button>
+      <button class="nav-btn p" onclick="navigate(1)" ${reviewIdx===pool.length-1?'disabled':''}>Next →</button>
+    </div>`;
+}
+
+function navigate(dir) {
+  const pool = filterType === 'all' ? cards : cards.filter(c => c.type === filterType);
+  reviewIdx = Math.max(0, Math.min(pool.length - 1, reviewIdx + dir));
+  renderReview();
+}
+
+// ─── SAVED TAB ────────────────────────────────────────────
+function renderSaved() {
+  const el = document.getElementById('tab-saved');
+  const types = ['chengyu','phrase','vocab','grammar','slang'];
+  const used = types.filter(t => cards.some(c => c.type === t));
+
+  const filtered = filterType === 'all' ? cards : cards.filter(c => c.type === filterType);
+
+  const typeLabel = {chengyu:'成语', phrase:'Phrase', vocab:'Vocab', grammar:'Grammar', slang:'Slang', all:'All'};
+
+  const chips = ['all', ...used].map(t =>
+    `<span class="f-chip ${filterType===t?'on':''}" onclick="setFilter('${t}')">${typeLabel[t]||t} ${t==='all'?`(${cards.length})`:''}</span>`
+  ).join('');
+
+  if (cards.length === 0) {
+    el.innerHTML = `<div class="empty"><span class="empty-cn">无</span>
+      <p>No cards saved yet.</p>
+      <p style="margin-top:8px;font-size:.88rem">Generate a card and save it!</p></div>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="list-header">
+      <span class="list-title">Collection</span>
+      <span class="count">${cards.length} total</span>
+    </div>
+    <div class="filter-bar">${chips}</div>
+    <div class="saved-list">
+      ${filtered.length === 0
+        ? `<div style="text-align:center;padding:24px;color:var(--muted);font-style:italic">No cards of this type yet.</div>`
+        : filtered.map(c => `
+        <div class="s-item" onclick="jumpToReview('${c.id}')">
+          <div class="s-chars">${c.characters}</div>
+          <div class="s-info">
+            <div class="s-pin">${c.pinyin} · <span style="font-size:.68rem;font-style:normal;opacity:.7">${c.type||''}</span></div>
+            <div class="s-mean">${c.meaning}</div>
+          </div>
+          <button class="del-btn" onclick="event.stopPropagation();deleteCard('${c.id}')">✕</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+function setFilter(type) {
+  filterType = type;
+  reviewIdx = 0;
+  renderSaved();
+}
+
+function deleteCard(id) {
+  cards = cards.filter(c => String(c.id) !== String(id));
+  persist();
+  renderSaved();
+}
+
+function jumpToReview(id) {
+  const pool = filterType === 'all' ? cards : cards.filter(c => c.type === filterType);
+  const idx = pool.findIndex(c => String(c.id) === String(id));
+  if (idx !== -1) reviewIdx = idx;
+  switchTab('review');
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+switchTab('create');
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "中文卡片 Chinese Flashcards",
+  "short_name": "中文卡片",
+  "description": "Chinese vocabulary flashcards — chengyu, phrases, vocab & more",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4ede0",
+  "theme_color": "#1a0a00",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='28' fill='%23b83232'/%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' font-family='serif' font-size='110' fill='%23f4ede0'%3E中%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23b83232'/%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' font-family='serif' font-size='300' fill='%23f4ede0'%3E中%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
